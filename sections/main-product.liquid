@@ -123,11 +123,32 @@
     <script src="{{ 'product-model.js' | asset_url }}" defer></script>
   {%- endif -%}
 
-  {%- liquid
-  -%}
   <script type="application/ld+json">
     {{ product | structured_data }}
   </script>
+  {%- if product.featured_image != blank -%}
+    {%- liquid
+      assign primary_image_src = product.featured_image | image_url
+      unless primary_image_src contains 'https://'
+        assign primary_image_src = primary_image_src | remove: 'http:' | prepend: 'https:'
+      endunless
+    -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": {{ canonical_url | append: '#webpage' | json }},
+        "url": {{ canonical_url | json }},
+        "name": {{ product.title | json }},
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": {{ primary_image_src | json }},
+          "width": {{ product.featured_image.width | json }},
+          "height": {{ product.featured_image.height | json }}
+        }
+      }
+    </script>
+  {%- endif -%}
 </product-info>
 {%- assign block_atc_bar = section.blocks | where: 'type', 'sticky-atc-bar' | first -%}
 {%- if block_atc_bar != blank -%}
@@ -595,6 +616,34 @@
           "type": "richtext",
           "id": "newsletter_term",
           "label": "Terms / Disclaimer"
+        },
+        {
+          "type": "header",
+          "content": "Similar Products CTA"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_similar_cta",
+          "label": "Show \"View Similar Products\" button",
+          "info": "Only shows when every variant is sold out and the \"You May Also Like\" section has products.",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "similar_cta_text",
+          "label": "Similar Products button text",
+          "default": "View Similar Products"
+        },
+        {
+          "type": "select",
+          "id": "similar_cta_style",
+          "label": "Similar Products button style",
+          "default": "btn--secondary",
+          "options": [
+            { "value": "btn--primary", "label": "Primary" },
+            { "value": "btn--secondary", "label": "Secondary" },
+            { "value": "btn--outline", "label": "Outline" }
+          ]
         }
       ]
     },

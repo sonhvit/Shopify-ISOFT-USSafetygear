@@ -34,6 +34,13 @@
   assign notify_button_text = block.settings.notify_button_text | default: 'Notify me when available'
   assign button_style = block.settings.button_style | default: 'btn--primary'
   assign newsletter_term = block.settings.newsletter_term
+
+  assign show_similar_cta = block.settings.show_similar_cta
+  if show_similar_cta == nil
+    assign show_similar_cta = true
+  endif
+  assign similar_cta_text = block.settings.similar_cta_text | default: 'View Similar Products'
+  assign similar_cta_style = block.settings.similar_cta_style | default: 'btn--secondary'
 -%}
 
 <div
@@ -81,6 +88,15 @@
           </product-promotion-alert>
         {%- endif -%}
       </div>
+    {%- endif -%}
+
+    {%- if show_similar_cta and product.available == false -%}
+      <script src="{{ 'product-similar-cta.js' | asset_url }}" defer="defer"></script>
+      <similar-products-cta class="hidden" data-target="product-recommendations.related-products">
+        <button type="button" class="btn {{ similar_cta_style }} w-full" data-similar-cta-button>
+          <span class="btn__text">{{ similar_cta_text }}</span>
+        </button>
+      </similar-products-cta>
     {%- endif -%}
 
     {%- if form_type == 'klaviyo' and klaviyo_form_id != blank -%}

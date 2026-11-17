@@ -41,6 +41,7 @@
     class="drawer drawer--right drawer--spotlight"
     shopify-design-mode
     hidden
+    data-timezone-offset="{{ 'now' | date: '%z' }}"
   >
     <div class="fixed-overlay" aria-controls="{{ modal_id }}"></div>
     <div class="drawer__inner color-{{ settings.overlay_color_scheme }}">
@@ -61,9 +62,7 @@
                 hl_text_color: section.settings.highlight_text_color
               %}
               <span
-                >(
-                {{- block_size -}}
-                )</span
+                >(<span class="spotlight__total-count">{{- block_size -}}</span>)</span
               >
             </h2>
             <button
@@ -81,6 +80,8 @@
             {%- for block in section.blocks -%}
               <div
                 class="spotlight__item flex items-center gap-3 theme-radius color-{{ block.settings.color_scheme }}"
+                data-start-date="{{ block.settings.start_date | escape }}"
+                data-end-date="{{ block.settings.end_date | escape }}"
                 {{ block.shopify_attributes }}
               >
                 {%- case block.type -%}
@@ -714,6 +715,22 @@
             }
           ],
           "default": "none"
+        },
+        {
+          "type": "header",
+          "content": "Schedule (Optional)"
+        },
+        {
+          "type": "text",
+          "id": "start_date",
+          "label": "Start Date & Time (ET)",
+          "info": "Format: YYYY-MM-DD HH:MM (e.g. 2026-11-19 00:00). Leave blank to show immediately."
+        },
+        {
+          "type": "text",
+          "id": "end_date",
+          "label": "End Date & Time (ET)",
+          "info": "Format: YYYY-MM-DD HH:MM (e.g. 2026-11-25 23:59). Leave blank to run indefinitely."
         }
       ]
     },
@@ -1075,6 +1092,22 @@
             }
           ],
           "default": "none"
+        },
+        {
+          "type": "header",
+          "content": "Schedule (Optional)"
+        },
+        {
+          "type": "text",
+          "id": "start_date",
+          "label": "Start Date & Time (ET)",
+          "info": "Format: YYYY-MM-DD HH:MM (e.g. 2026-11-19 00:00). Leave blank to show immediately."
+        },
+        {
+          "type": "text",
+          "id": "end_date",
+          "label": "End Date & Time (ET)",
+          "info": "Format: YYYY-MM-DD HH:MM (e.g. 2026-11-25 23:59). Leave blank to run indefinitely."
         }
       ]
     }

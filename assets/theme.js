@@ -884,8 +884,135 @@ class SpotlightPick extends DrawerComponent {
   connectedCallback() {
     super.connectedCallback();
 
-    if (this.toggleButton) {
+    this.initSchedule();
+
+    if (this.toggleButton && !this.toggleButton.classList.contains('hidden-by-schedule')) {
       this.toggleTeaser(this.toggleButton, false, 0);
+    }
+
+    this.setupDesignMode();
+  }
+
+  setupDesignMode() {
+    if (window.Shopify && window.Shopify.designMode) {
+      document.addEventListener('shopify:block:select', (event) => {
+        if (this.contains(event.target)) {
+          event.target.classList.remove('hidden');
+          event.target.style.opacity = '1';
+        }
+      });
+      document.addEventListener('shopify:block:deselect', (event) => {
+        if (this.contains(event.target)) {
+          this.initSchedule();
+        }
+      });
+      document.addEventListener('shopify:section:load', (event) => {
+        if (event.target.contains(this) || event.target === this) {
+          this.initSchedule();
+        }
+      });
+    }
+  }
+
+  formatTimezoneOffset(tz) {
+    if (!tz) return '';
+    const trimmed = tz.trim();
+    if (/^[+-]\d{4}$/.test(trimmed)) {
+      return trimmed.slice(0, 3) + ':' + trimmed.slice(3);
+    }
+    return trimmed;
+  }
+
+  parseScheduleDate(dateStr, isEndDate, tzOffset) {
+    if (!dateStr || !dateStr.trim()) return null;
+    let normalized = dateStr.trim().replace(/\//g, '-');
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
+      normalized += isEndDate ? 'T23:59:59' : 'T00:00:00';
+    } else if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(normalized)) {
+      normalized = normalized.replace(/\s+/, 'T') + ':00';
+    } else if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(normalized)) {
+      normalized = normalized.replace(/\s+/, 'T');
+    }
+
+    if (tzOffset && !/(Z|[+-]\d{2}:?\d{2})$/.test(normalized)) {
+      normalized += this.formatTimezoneOffset(tzOffset);
+    }
+
+    const timestamp = Date.parse(normalized);
+    return isNaN(timestamp) ? null : timestamp;
+  }
+
+  initSchedule() {
+    const tzOffset = this.dataset.timezoneOffset || '';
+    const now = Date.now();
+    const isDesignMode = document.documentElement.classList.contains('shopify-design-mode') || (window.Shopify && window.Shopify.designMode);
+
+    const items = this.querySelectorAll('.spotlight__item');
+    let activeCount = 0;
+
+    items.forEach((item) => {
+      const startRaw = (item.dataset.startDate || '').trim();
+      const endRaw = (item.dataset.endDate || '').trim();
+      const startTime = this.parseScheduleDate(startRaw, false, tzOffset);
+      const endTime = this.parseScheduleDate(endRaw, true, tzOffset);
+
+      const isStarted = startTime === null || now >= startTime;
+      const isEnded = endTime !== null && now > endTime;
+      const isActive = isStarted && !isEnded;
+
+      if (isDesignMode) {
+        item.classList.remove('hidden');
+        let statusBadge = item.querySelector('.spotlight__schedule-status');
+        if (!isActive) {
+          item.style.opacity = '0.65';
+          if (!statusBadge) {
+            statusBadge = document.createElement('div');
+            statusBadge.className = 'spotlight__schedule-status text-subtext mt-1';
+            const contentEl = item.querySelector('.spotlight__item-content');
+            if (contentEl) contentEl.appendChild(statusBadge);
+          }
+          if (!isStarted) {
+            statusBadge.textContent = `⏳ Scheduled (Starts: ${startRaw})`;
+          } else if (isEnded) {
+            statusBadge.textContent = `⚠️ Expired (Ended: ${endRaw})`;
+          }
+        } else {
+          item.style.opacity = '';
+          if (statusBadge) statusBadge.remove();
+        }
+
+        if (isActive) {
+          activeCount++;
+        }
+      } else {
+        if (isActive) {
+          item.classList.remove('hidden');
+          activeCount++;
+        } else {
+          item.classList.add('hidden');
+        }
+      }
+    });
+
+    const headingCountEl = this.querySelector('.spotlight__total-count');
+    if (headingCountEl) {
+      headingCountEl.textContent = isDesignMode ? `${activeCount}/${items.length}` : activeCount;
+    }
+
+    if (this.toggleButton) {
+      const badgeCount = this.toggleButton.querySelector('.badge-count');
+      if (badgeCount) {
+        badgeCount.textContent = isDesignMode ? (activeCount || items.length) : activeCount;
+      }
+
+      if (activeCount === 0 && !isDesignMode) {
+        this.toggleButton.classList.add('hidden');
+        this.toggleButton.classList.add('hidden-by-schedule');
+      } else {
+        this.toggleButton.classList.remove('hidden-by-schedule');
+        this.toggleTeaser(this.toggleButton, false, 0);
+      }
     }
   }
 
@@ -901,6 +1028,8 @@ class SpotlightPick extends DrawerComponent {
   }
 
   toggleTeaser(toggleEl, shouldHide, hideDurationHours = 4) {
+    if (!toggleEl || toggleEl.classList.contains('hidden-by-schedule')) return;
+
     const currentTime = new Date().getTime();
     const hideDuration = hideDurationHours * 60 * 60 * 1000;
 
