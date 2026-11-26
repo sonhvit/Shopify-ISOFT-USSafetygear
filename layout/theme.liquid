@@ -21,6 +21,38 @@
   {% endif %}
 >
   <head>
+    <!-- Google Tag Manager (US/CA only - ticket 868m47dex; unknown region fails open) -->
+    <script>
+    (function(w,d,s,l,i){
+      var ALLOW={US:1,CA:1};
+      function load(){
+        w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+        var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+        j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
+        f.parentNode.insertBefore(j,f);
+      }
+      function block(p){
+        w.__ussgTrackingBlocked=true;
+        try{p.setTrackingConsent({analytics:false,marketing:false,preferences:false,sale_of_data:false},function(){});}catch(e){}
+      }
+      var tries=0,max=60,decided=false;
+      function check(){
+        if(decided)return;
+        var p=w.Shopify&&w.Shopify.customerPrivacy,r=p&&typeof p.getRegion==='function'?p.getRegion():'';
+        if(r){
+          decided=true;
+          var c=String(r).slice(0,2).toUpperCase();
+          if(ALLOW[c]){load();}else{block(p);}
+          return;
+        }
+        if(++tries>=max){decided=true;load();return;}
+        setTimeout(check,50);
+      }
+      check();
+    })(window,document,'script','dataLayer','GTM-WVMF8MS2');
+    </script>
+    <!-- End Google Tag Manager -->
+
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
