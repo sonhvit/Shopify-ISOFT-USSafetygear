@@ -28,7 +28,6 @@
   assign alert_color = block.settings.alert_color | default: '#7a34d6'
   assign alert_background_color = block.settings.alert_background_color
   assign form_type = block.settings.form_type | default: 'default'
-  assign klaviyo_form_id = block.settings.klaviyo_form_id
   assign heading = block.settings.heading | default: 'Be the first to know!'
   assign heading_size = block.settings.heading_size | default: 'h4'
   assign notify_button_text = block.settings.notify_button_text | default: 'Notify me when available'
@@ -99,25 +98,29 @@
       </similar-products-cta>
     {%- endif -%}
 
-    {%- if form_type == 'klaviyo' and klaviyo_form_id != blank -%}
+    {%- if form_type == 'klaviyo' -%}
+      {%- comment -%}
+        Klaviyo Back in Stock (form editor, pop-up) shows its own "Notify me" button.
+        Klaviyo hides the element with class "klaviyo-bis-trigger" and renders its button in its place
+        (Product display button = "Replace add to cart button"), or after it ("Stacked").
+        No Form ID or custom JS is needed here: Klaviyo.js (Onsite embed) does the rest.
+      {%- endcomment -%}
       <div class="product__coming-soon-klaviyo grid gap-3">
         {%- if heading != blank -%}
           <h2 class="{{ heading_size }} m-0">{{ heading }}</h2>
         {%- endif -%}
-        <button
-          type="button"
-          class="btn {{ button_style }} w-full klaviyo-notify-trigger"
-          data-klaviyo-form-id="{{ klaviyo_form_id | strip }}"
-          onclick="if(window._klOnsite){window._klOnsite.push(['openForm', '{{ klaviyo_form_id | strip }}']);}const kf=this.nextElementSibling;if(kf){kf.classList.remove('hidden');kf.scrollIntoView({behavior:'smooth',block:'nearest'});}"
+        <a
+          href="#"
+          class="btn {{ button_style }} w-full klaviyo-bis-trigger"
+          data-product-id="{{ product.id }}"
+          data-product-handle="{{ product.handle }}"
+          onclick="return false;"
         >
           <span class="btn__text flex items-center justify-center gap-2">
             {%- render 'icons', icon: 'bell-ringing', size: 'medium' -%}
             <span>{{ notify_button_text }}</span>
           </span>
-        </button>
-        <div class="klaviyo-form-container mt-2">
-          <div class="klaviyo-form-{{ klaviyo_form_id | strip }}"></div>
-        </div>
+        </a>
         {%- if newsletter_term != blank -%}
           <div class="rich-text__text rte text-sm text-subtext">
             {{ newsletter_term }}
