@@ -194,7 +194,14 @@
                         class="flex flex-grow justify-between items-center gap-1 text-subtext reversed-link"
                       >
                         <span class="reversed-link__text">{{- filter_value.label | escape -}}</span>
-                        <span class="count">{{ filter_value.count }}</span>
+                        {%- comment -%}
+                          Size counts are product-level (include sold-out sizes), so hide them when the
+                          in-stock size filter is on.
+                        {%- endcomment -%}
+                        {%- assign size_stock_handles = section.settings.size_filter_collections | remove: ' ' | downcase | split: ',' -%}
+                        {%- unless filter.param_name == 'filter.v.option.size' and section.settings.size_filter_in_stock and size_stock_handles contains collection.handle -%}
+                          <span class="count">{{ filter_value.count }}</span>
+                        {%- endunless -%}
                       </label>
                     </li>
                   {%- endfor -%}

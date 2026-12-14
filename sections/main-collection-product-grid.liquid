@@ -1,6 +1,7 @@
 {{ 'collection.css' | asset_url | stylesheet_tag: preload: true }}
 <script src="{{ 'facets.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'show-more.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'size-stock-filter.js' | asset_url }}" defer="defer"></script>
 {%- render 'product-compare-bar' -%}
 {%- liquid
   assign current_filter_size = 0
@@ -59,6 +60,31 @@
     endif
   endfor
   assign products_to_display = section.settings.products_per_page | minus: block_size
+
+  # In-stock size filter: when a Size filter value is selected, only keep products
+  # that have at least one AVAILABLE variant in that size. Shopify's native filter
+  # only matches at product level, so this is done in Liquid at render time.
+  assign size_stock_values = '' | split: ','
+  assign size_stock_has_value = false
+  for filter in collection.filters
+    if filter.param_name == 'filter.v.option.size'
+      for active_value in filter.active_values
+        assign size_stock_value = active_value.value | split: '|||'
+        assign size_stock_values = size_stock_values | concat: size_stock_value
+        assign size_stock_has_value = true
+      endfor
+    endif
+  endfor
+
+  # Only collections listed in the section setting (default: protective-footwear).
+  assign size_stock_handles = section.settings.size_filter_collections | remove: ' ' | downcase | split: ','
+
+  assign size_stock_mode = false
+  if section.settings.size_filter_in_stock and size_stock_has_value and size_stock_handles contains collection.handle
+    assign size_stock_mode = true
+    # Largest page Shopify allows, so JS needs the fewest extra requests.
+    assign products_to_display = 50
+  endif
 -%}
 {%- capture image_sizes -%}
 (max-width: 767px) calc((100vw - 38px) / {{ columns_mobile }}),
@@ -204,11 +230,51 @@
             {% if settings.pcard_list_style == 'card' %}
               data-list-class="color-{{ settings.pcard_color_scheme }}"
             {% endif %}
+            {% if size_stock_mode %}
+              data-size-stock="true"
+              data-size-stock-pages="{{ paginate.pages }}"
+              data-size-stock-current-page="{{ paginate.current_page }}"
+            {% endif %}
           >
             {%- liquid
               assign current_position = 1
             -%}
             {%- for product in collection.products -%}
+              {%- if size_stock_mode -%}
+                {%- liquid
+                  assign show_product = false
+                  assign size_position = 0
+                  for product_option in product.options_with_values
+                    assign product_option_name = product_option.name | downcase
+                    if product_option_name == 'size'
+                      assign size_position = product_option.position
+                    endif
+                  endfor
+
+                  if size_position > 0
+                    for size_variant in product.variants
+                      unless size_variant.available
+                        continue
+                      endunless
+                      case size_position
+                        when 1
+                          assign size_variant_value = size_variant.option1
+                        when 2
+                          assign size_variant_value = size_variant.option2
+                        when 3
+                          assign size_variant_value = size_variant.option3
+                      endcase
+                      if size_stock_values contains size_variant_value
+                        assign show_product = true
+                        break
+                      endif
+                    endfor
+                  endif
+                -%}
+                {%- unless show_product -%}
+                  {%- continue -%}
+                {%- endunless -%}
+              {%- endif -%}
               {%- for block in section.blocks -%}
                 {%- liquid
                   assign block_card_type = block.settings.card_type | default: 'all'
@@ -324,6 +390,25 @@
               {%- endfor -%}
             {%- endfor -%}
           </div>
+          {%- if size_stock_mode and collection.products.size > 0 -%}
+            {%- comment -%}
+              Shown by assets/size-stock-filter.js when no product has the selected size in stock.
+            {%- endcomment -%}
+            <div
+              class="empty-state flex flex-col items-center justify-center gap-6 text-center"
+              style="display: none;"
+              data-size-stock-empty
+            >
+              <div class="gap-3 flex flex-col items-center justify-center text-center">
+                {%- render 'icon-empty-state' -%}
+                <p class="h4">{{ 'collections.general.no_results' | t }}</p>
+                <p class="m-0">{{ 'collections.general.use_fewer_filters' | t }}</p>
+              </div>
+              <a class="btn btn--primary" href="{{ collection.url }}" is="facet-remove">
+                <span class="btn__text">{{- 'products.facets.clear_all' | t -}}</span>
+              </a>
+            </div>
+          {%- endif -%}
           {%- liquid
             if paginate.pages > 1
               render 'pagination', paginate: paginate, type: section.settings.pagination
@@ -513,6 +598,20 @@
       "label": "t:sections.main-collection-product-grid.settings.expand_filter_groups.label",
       "placeholder": "Color, Price, Size",
       "info": "t:sections.main-collection-product-grid.settings.expand_filter_groups.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "size_filter_in_stock",
+      "default": true,
+      "label": "Size filter: only show products with the selected size in stock",
+      "info": "Shopify's size filter matches any product that has the size, even if it is sold out. When enabled, products with that size sold out are hidden and all matching pages load at once."
+    },
+    {
+      "type": "text",
+      "id": "size_filter_collections",
+      "default": "protective-footwear",
+      "label": "Size in-stock filter: collection handles",
+      "info": "Comma-separated collection handles the in-stock size filter applies to, e.g. protective-footwear, steel-toe-boots. Other collections keep Shopify's default size filter."
     },
     {
       "type": "checkbox",

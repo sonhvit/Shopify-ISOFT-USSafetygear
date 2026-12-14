@@ -1,6 +1,38 @@
 .products-list .card-media__content{
   aspect-ratio: 386/505;
 }
+/*
+  Promo image card (Custom Shop / Shoemobile) sits in the same grid row as product
+  cards, so the row stretches it taller than the image's natural ratio. Make the
+  image fill the whole card and the text overlay cover the same box, so the
+  heading and button stay anchored to the card instead of a fixed-ratio box.
+*/
+.products-list .image-column .card-media__content {
+  aspect-ratio: auto;
+  /* Explicit size: some iOS Safari versions shrink an abs-positioned box with
+     aspect-ratio to the ratio-derived width instead of stretching to the card. */
+  width: 100%;
+  height: 100%;
+}
+.products-list .image-column .card-media__media-wrapper,
+.products-list .image-column .card-media__media-wrapper > motion-element,
+.products-list .image-column .card-media__media {
+  height: 100%;
+}
+.products-list .image-column .card-media__media img {
+  height: 100%;
+  object-fit: cover;
+}
+/* Let long button labels wrap inside narrow cards instead of overflowing the edges */
+.products-list .image-column .card-media__content-wrapper {
+  max-width: 100%;
+}
+.products-list .image-column .card-media__button .btn {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
 .products-list .card-media__media-wrapper{
   border-radius: var(--pcard-radius);
 }
